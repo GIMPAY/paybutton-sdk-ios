@@ -14,8 +14,8 @@ enum Environment: CustomStringConvertible {
     
     var description: String {
         switch self {
-        case .Production: return "https://omni-uat.gimpay.org/"
-        case .Testing: return "https://omni-uat.gimpay.org/"
+        case .Production: return "https://omni.gimpay.org/"
+        case .Testing: return "https://omni-uat.gimpay.org/cube/"
         }
     }
 }

@@ -27,7 +27,7 @@ extension ApiClient: EndpointType {
     }
    
     var gateway: String {
-        return "cube/PayLink.svc/api"
+        return "PayLink.svc/api"
     }
     
     var baseURL: URL {

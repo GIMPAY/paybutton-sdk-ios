@@ -26,6 +26,7 @@ class Router<EndPoint: EndpointType>: NetworkRouter {
             let request = try self.buildRequest(from: route)
             NetworkLogger.log(request: request)
             task = session.dataTask(with: request, completionHandler: { data, response, error in
+                NetworkLogger.log(response: response, data: data, error: error)
                 completion(data, response, error)
             })
         } catch {
@@ -41,7 +42,7 @@ class Router<EndPoint: EndpointType>: NetworkRouter {
     fileprivate func buildRequest(from route: EndPoint) throws -> URLRequest {
         var request = URLRequest(url: route.baseURL.appendingPathComponent(route.path),
                                  cachePolicy: .reloadIgnoringLocalAndRemoteCacheData,
-                                 timeoutInterval: 10.0)
+                                 timeoutInterval: 20.0)
         request.httpMethod = route.httpMethod.rawValue
         do {
             switch route.task {
