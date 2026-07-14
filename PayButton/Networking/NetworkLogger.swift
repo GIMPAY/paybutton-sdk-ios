@@ -8,34 +8,57 @@
 import Foundation
 
 class NetworkLogger {
-    
+
     static func log(request: URLRequest) {
-        print("\n - - - - - - - - - - OUTGOING - - - - - - - - - - \n")
+        #if DEBUG
+        print("\n - - - - - - - - - - REQUEST - - - - - - - - - - \n")
         defer { print("\n - - - - - - - - - -  END - - - - - - - - - - \n") }
-        
-        let urlAsString = request.url?.absoluteString ?? ""
-        let urlComponents = NSURLComponents(string: urlAsString)
-        
-        let method = request.httpMethod != nil ? "\(request.httpMethod ?? "")" : ""
-        let path = "\(urlComponents?.path ?? "")"
-        let query = "\(urlComponents?.query ?? "")"
-        let host = "\(urlComponents?.host ?? "")"
-        
-        var logOutput = """
-        \(urlAsString) \n\n
-        \(method) \(path)?\(query) HTTP/1.1 \n
-        HOST: \(host)\n
-        """
-        for (key,value) in request.allHTTPHeaderFields ?? [:] {
-            logOutput += "\(key): \(value) \n"
+
+        var curl = "curl -X \(request.httpMethod ?? "GET")"
+
+        for (key, value) in request.allHTTPHeaderFields ?? [:] {
+            curl += " \\\n  -H '\(key): \(value)'"
         }
-        if let body = request.httpBody {
-            logOutput += "\n \(NSString(data: body, encoding: String.Encoding.utf8.rawValue) ?? "")"
+
+        if let body = request.httpBody,
+           let bodyString = prettyPrinted(body) {
+            let escaped = bodyString.replacingOccurrences(of: "'", with: "'\\''")
+            curl += " \\\n  -d '\(escaped)'"
         }
-        
-        print(logOutput)
+
+        if let url = request.url?.absoluteString {
+            curl += " \\\n  '\(url)'"
+        }
+
+        print(curl)
+        #endif
     }
-    
-    static func log(response: URLResponse) {}
-    
+
+    static func log(response: URLResponse?, data: Data?, error: Error?) {
+        #if DEBUG
+        print("\n - - - - - - - - - - RESPONSE - - - - - - - - - - \n")
+        defer { print("\n - - - - - - - - - -  END - - - - - - - - - - \n") }
+
+        if let httpResponse = response as? HTTPURLResponse {
+            print("Status: \(httpResponse.statusCode)")
+        }
+
+        if let error = error {
+            print("Error: \(error.localizedDescription)")
+        }
+
+        if let data = data, let body = prettyPrinted(data) {
+            print("Body:\n\(body)")
+        }
+        #endif
+    }
+
+    private static func prettyPrinted(_ data: Data) -> String? {
+        if let json = try? JSONSerialization.jsonObject(with: data),
+           let pretty = try? JSONSerialization.data(withJSONObject: json, options: .prettyPrinted) {
+            return String(data: pretty, encoding: .utf8)
+        }
+        return String(data: data, encoding: .utf8)
+    }
+
 }
